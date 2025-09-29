@@ -1,0 +1,51 @@
+<template>
+  <div class="line">
+    <span>{{ line.name }}</span>
+
+    <input type="number" min="0" :value="line.qty" @input="update($event.target.value)" />
+
+    <span>${{ line.lineTotal.toFixed(2) }}</span>
+  </div>
+</template>
+
+<script>
+import { useCartStore } from '../stores/cartStore'
+
+export default {
+  props: { line: { type: Object, required: true } },
+
+  setup(props) {
+    const cart = useCartStore()
+
+    function update(val) {
+      const qty = parseInt(val, 10) || 0
+
+      cart.setQty(props.line.productId, qty)
+    }
+
+    return { update }
+  },
+}
+</script>
+
+<style scoped>
+.line {
+  display: grid;
+
+  grid-template-columns: 1fr 80px 80px;
+
+  gap: 1rem;
+
+  align-items: center;
+
+  padding: 0.5rem 0;
+
+  border-bottom: 1px solid #eee;
+}
+
+input {
+  width: 70px;
+
+  padding: 0.25rem;
+}
+</style>
