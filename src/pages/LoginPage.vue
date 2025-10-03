@@ -13,6 +13,8 @@
 </template>
 
 <script>
+import { ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 
 import AuthForm from '../components/AuthForm.vue'
@@ -22,13 +24,16 @@ import { validateLogin } from '../utils/validation'
 export default {
   components: { AuthForm },
 
-  setup(_, { router, route }) {
+  setup() {
     const user = useUserStore()
+    const router = useRouter()
+    const route = useRoute()
 
-    const state = Vue.reactive({ email: '', password: '' })
+    const email = ref('')
+    const password = ref('')
 
     async function submit() {
-      const err = validateLogin(state.email, state.password)
+      const err = validateLogin(email.value, password.value)
 
       if (err) {
         user.error = err
@@ -36,13 +41,13 @@ export default {
       }
 
       try {
-        await user.login(state.email, state.password)
+        await user.login(email.value, password.value)
 
         router.push(route.query.redirect || '/')
       } catch {}
     }
 
-    return { user, ...state, submit }
+    return { user, email, password, submit }
   },
 }
 </script>
