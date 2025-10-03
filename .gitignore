@@ -14,6 +14,12 @@ dist-ssr
 coverage
 *.local
 
+# Database
+data/
+*.db
+*.sqlite
+*.sqlite3
+
 /cypress/videos/
 /cypress/screenshots/
 

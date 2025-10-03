@@ -1,47 +1,25 @@
-const PRODUCTS_KEY = 'store_products'
+import apiClient from './apiClient.js'
 
-const seedProducts = [
-  { id: 'p1', name: 'Laptop', price: 999.99, quantity: 5 },
-
-  { id: 'p2', name: 'Headphones', price: 199.5, quantity: 15 },
-
-  { id: 'p3', name: 'Mouse', price: 49.0, quantity: 30 },
-
-  { id: 'p4', name: 'Monitor', price: 249.99, quantity: 10 },
-]
-
-function load() {
-  const raw = localStorage.getItem(PRODUCTS_KEY)
-
-  if (!raw) {
-    localStorage.setItem(PRODUCTS_KEY, JSON.stringify(seedProducts))
-
-    return seedProducts
-  }
-
-  return JSON.parse(raw)
+export async function listProducts() {
+  return await apiClient.getProducts()
 }
 
-function save(list) {
-  localStorage.setItem(PRODUCTS_KEY, JSON.stringify(list))
+export async function getProductById(id) {
+  return await apiClient.getProduct(id)
 }
 
-export function listProducts() {
-  return load()
+export async function createProduct(productData) {
+  return await apiClient.createProduct(productData)
 }
 
-export function decrementStock(id, amount) {
-  const products = load()
+export async function updateProduct(id, productData) {
+  return await apiClient.updateProduct(id, productData)
+}
 
-  const target = products.find((p) => p.id === id)
+export async function deleteProduct(id) {
+  return await apiClient.deleteProduct(id)
+}
 
-  if (!target) throw new Error('Not found')
-
-  if (target.quantity < amount) throw new Error('Insufficient stock')
-
-  target.quantity -= amount
-
-  save(products)
-
-  return target
+export async function decrementStock(id, amount) {
+  return await apiClient.updateProductStock(id, amount)
 }

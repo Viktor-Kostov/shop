@@ -1,10 +1,8 @@
 <template>
   <div class="line">
     <span>{{ line.name }}</span>
-
-    <input type="number" min="0" :value="line.qty" @input="update($event.target.value)" />
-
-    <span>${{ line.lineTotal.toFixed(2) }}</span>
+    <input type="number" min="0" :value="line.quantity" @input="update($event.target.value)" />
+    <span>${{ (line.price * line.quantity).toFixed(2) }}</span>
   </div>
 </template>
 
@@ -19,8 +17,7 @@ export default {
 
     function update(val) {
       const qty = parseInt(val, 10) || 0
-
-      cart.setQty(props.line.productId, qty)
+      cart.setQty(props.line.product_id, qty)
     }
 
     return { update }

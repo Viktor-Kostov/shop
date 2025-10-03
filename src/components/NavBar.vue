@@ -1,22 +1,19 @@
 <template>
   <nav class="nav">
     <router-link to="/">Store</router-link>
-
     <router-link to="/products">Products</router-link>
-
     <router-link to="/cart">Cart ({{ cart.totalItems }})</router-link>
 
     <span class="spacer" />
 
     <template v-if="user.isAuthenticated">
+      <router-link to="/admin">Admin</router-link>
       <span>Hi, {{ user.fullName }}</span>
-
       <button @click="logout">Logout</button>
     </template>
 
     <template v-else>
       <router-link to="/login">Login</router-link>
-
       <router-link to="/register">Register</router-link>
     </template>
   </nav>

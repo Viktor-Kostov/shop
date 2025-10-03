@@ -1,64 +1,105 @@
 import { defineStore } from 'pinia'
-
-import { useProductStore } from './productStore'
+import { useUserStore } from './userStore'
+import { 
+  addToCart, 
+  removeFromCart, 
+  updateCartItemQuantity,
+  getCartItems, 
+  clearCart, 
+  getCartTotal, 
+  getCartItemCount 
+} from '../services/cartService'
 
 export const useCartStore = defineStore('cart', {
   state: () => ({
-    lines: [], // { productId, qty }
+    items: [],
+    loading: false,
+    error: null
   }),
 
   getters: {
-    detailed(state) {
-      const prodStore = useProductStore()
-
-      return state.lines.map((l) => {
-        const p = prodStore.items.find((i) => i.id === l.productId)
-
-        return {
-          productId: l.productId,
-
-          name: p?.name,
-
-          price: p?.price,
-
-          qty: l.qty,
-
-          lineTotal: p ? +(p.price * l.qty).toFixed(2) : 0,
-        }
-      })
-    },
-
-    total() {
-      return this.detailed.reduce((sum, l) => sum + l.lineTotal, 0).toFixed(2)
-    },
-
-    totalItems() {
-      return this.lines.reduce((sum, l) => sum + l.qty, 0)
-    },
+    detailed: (state) => state.items,
+    total: (state) => getCartTotal(state.items).toFixed(2),
+    totalItems: (state) => getCartItemCount(state.items),
+    isEmpty: (state) => state.items.length === 0
   },
 
   actions: {
-    add(productId, qty = 1) {
-      const line = this.lines.find((l) => l.productId === productId)
+    async loadCart() {
+      const userStore = useUserStore()
+      if (!userStore.isAuthenticated) {
+        this.items = []
+        return
+      }
 
-      if (line) line.qty += qty
-      else this.lines.push({ productId, qty })
-    },
+      this.loading = true
+      this.error = null
 
-    setQty(productId, qty) {
-      const line = this.lines.find((l) => l.productId === productId)
-
-      if (!line) return
-
-      if (qty <= 0) {
-        this.lines = this.lines.filter((l) => l.productId !== productId)
-      } else {
-        line.qty = qty
+      try {
+        this.items = await getCartItems(userStore.currentUser.id)
+      } catch (error) {
+        this.error = error.message
+        console.error('Failed to load cart:', error)
+      } finally {
+        this.loading = false
       }
     },
 
-    clear() {
-      this.lines = []
+    async add(productId, qty = 1) {
+      const userStore = useUserStore()
+      if (!userStore.isAuthenticated) {
+        throw new Error('Please log in to add items to cart')
+      }
+
+      this.loading = true
+      this.error = null
+
+      try {
+        this.items = await addToCart(userStore.currentUser.id, productId, qty)
+      } catch (error) {
+        this.error = error.message
+        throw error
+      } finally {
+        this.loading = false
+      }
     },
-  },
+
+    async setQty(productId, qty) {
+      const userStore = useUserStore()
+      if (!userStore.isAuthenticated) return
+
+      this.loading = true
+      this.error = null
+
+      try {
+        if (qty <= 0) {
+          this.items = await removeFromCart(userStore.currentUser.id, productId)
+        } else {
+          this.items = await updateCartItemQuantity(userStore.currentUser.id, productId, qty)
+        }
+      } catch (error) {
+        this.error = error.message
+        throw error
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async clear() {
+      const userStore = useUserStore()
+      if (!userStore.isAuthenticated) return
+
+      this.loading = true
+      this.error = null
+
+      try {
+        this.items = await clearCart(userStore.currentUser.id)
+      } catch (error) {
+        this.error = error.message
+        throw error
+      } finally {
+        this.loading = false
+      }
+    }
+  }
 })
