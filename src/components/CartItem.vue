@@ -17,7 +17,9 @@ export default {
 
     function update(val) {
       const qty = parseInt(val, 10) || 0
-      cart.setQty(props.line.product_id, qty)
+      // API returns productId; keep backward compatibility if product_id present
+      const pid = props.line.productId || props.line.product_id
+      cart.setQty(pid, qty)
     }
 
     return { update }

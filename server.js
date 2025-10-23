@@ -39,7 +39,10 @@ app.get('/api/health', (req, res) => {
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, './dist')))
   
-  app.get('*', (req, res) => {
+  // SPA fallback: serve index.html for any non-API route.
+  // Express 5 + path-to-regexp no longer accepts a naked '*' pattern.
+  // Use a regex to match all paths NOT starting with /api.
+  app.get(/^\/(?!api).*/, (req, res) => {
     res.sendFile(path.join(__dirname, './dist/index.html'))
   })
 }

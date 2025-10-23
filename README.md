@@ -132,3 +132,116 @@ The admin panel (`/admin`) provides:
 - User overview
 - Order management and status updates
 - Real-time inventory tracking
+
+## Docker Deployment
+
+You can run the entire application (API + built frontend) inside a Docker container. The image uses a multi-stage build: Vite builds the frontend, Express serves the static `dist/` assets and the API, and SQLite data is stored on a mounted volume.
+
+### Build the Image
+
+```sh
+docker build -t my-vue-app:latest .
+```
+
+### Run the Container (Production Mode)
+
+Creates a local folder `data-host/` for the SQLite file and maps container port 3001.
+
+```sh
+mkdir -p data-host
+docker run -d \
+	--name my-vue-app \
+	-p 3001:3001 \
+	-v "$(pwd)/data-host:/app/data" \
+	-e NODE_ENV=production \
+	my-vue-app:latest
+
+# Check health endpoint
+curl http://localhost:3001/api/health
+# Or open in browser http://localhost:3001/
+```
+
+### Access
+
+- App + API served from: http://localhost:3001/
+- Health check: http://localhost:3001/api/health
+- Example products API: http://localhost:3001/api/products
+
+### Logs
+
+```sh
+docker logs -f my-vue-app
+```
+
+### Stop / Remove
+
+```sh
+docker stop my-vue-app
+docker rm my-vue-app
+```
+
+### Rebuild & Redeploy (after code changes)
+
+```sh
+docker build -t my-vue-app:latest .
+docker stop my-vue-app || true
+docker rm my-vue-app || true
+docker run -d --name my-vue-app -p 3001:3001 -v "$(pwd)/data-host:/app/data" -e NODE_ENV=production my-vue-app:latest
+```
+
+### Health Check Status
+
+Container defines a `HEALTHCHECK` hitting `/api/health`. Inspect status:
+
+```sh
+docker inspect --format='{{json .State.Health}}' my-vue-app | jq
+```
+
+### Persisting the Database
+
+SQLite DB file lives inside `/app/data/shop.db` in the container. The volume mount keeps data through rebuilds. To reset:
+
+```sh
+rm data-host/shop.db
+docker restart my-vue-app
+```
+The app will recreate and seed the DB automatically at startup (see `seedDatabase.js`).
+
+### One-Off Shell Inside Container
+
+```sh
+docker exec -it my-vue-app sh
+```
+
+### Development via Container (Optional)
+
+Running full dev mode with hot reload inside Docker is slower; for local dev prefer native `npm run dev:full`. If needed:
+
+```sh
+docker run -it --rm -p 5173:5173 -p 3001:3001 -v "$(pwd):/app" -w /app node:20-alpine sh -c "npm ci && npm run dev:full"
+```
+
+### Testing the API Quickly
+
+```sh
+curl http://localhost:3001/api/health
+curl http://localhost:3001/api/products | jq
+```
+
+### Image Size Optimization Notes
+
+- Multi-stage build excludes dev dependencies in final image (`npm ci --omit=dev`).
+- `.dockerignore` reduces build context (no host `node_modules`, DB file, etc.).
+- You can switch to `--platform=linux/amd64` or `linux/arm64` using Buildx if pushing to registries.
+
+### Cleanup Dangling Images & Volumes
+
+```sh
+docker image prune -f
+docker volume prune -f
+```
+
+### Compose (Future Enhancement)
+
+For more services (e.g., reverse proxy), consider adding a `docker-compose.yml`. Not required for SQLite file DB.
+

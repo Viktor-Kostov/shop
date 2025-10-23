@@ -19,6 +19,8 @@ export const useCartStore = defineStore('cart', {
 
   getters: {
     detailed: (state) => state.items,
+    // Alias to keep compatibility with components expecting cart.lines
+    lines: (state) => state.items,
     total: (state) => getCartTotal(state.items).toFixed(2),
     totalItems: (state) => getCartItemCount(state.items),
     isEmpty: (state) => state.items.length === 0
